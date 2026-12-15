@@ -1,0 +1,13 @@
+{
+  "name": "deutsch-lesebuch-ai",
+  "version": "0.1.0",
+  "description": "AI-driven German reading & vocabulary acquisition app with DeepSeek API and FSRS spaced repetition",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test backend/test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

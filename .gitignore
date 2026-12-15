@@ -1,0 +1,35 @@
+# --- Local secrets ---------------------------------------------------------
+# Never commit real API keys. The app reads API.txt or DEEPSEEK_API_KEY.
+/API.txt
+API.local.txt
+.env
+.env.*
+!.env.example
+
+# --- Local learner data / databases ---------------------------------------
+# SQLite learning records, audio/pronunciation caches and temp copies are private.
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# --- Dependencies / build output ------------------------------------------
+node_modules/
+dist/
+build/
+coverage/
+
+# --- Logs / temp files -----------------------------------------------------
+*.log
+npm-debug.log*
+*.tmp
+*.bak
+
+# --- OS / editor files -----------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
