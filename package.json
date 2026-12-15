@@ -1,10 +1,11 @@
 {
   "name": "deutsch-lesebuch-ai",
-  "version": "0.1.0",
-  "description": "AI-driven German reading & vocabulary acquisition app with DeepSeek API and FSRS spaced repetition",
+  "version": "0.2.0",
+  "description": "AI-driven German reading & vocabulary acquisition app with FSRS, DeepSeek/multi-provider BYOK, and a privacy-friendly public multi-user mode",
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "start:public": "node server-public.js",
     "test": "node --test backend/test/*.test.js"
   },
   "engines": {

@@ -1,6 +1,9 @@
 export const store = {
   view: 'loading', // 'onboarding' | 'dashboard' | 'reader' | 'vocab'
-  health: { ok: true, apiKeyConfigured: false },
+  health: { ok: true, apiKeyConfigured: false, authRequired: false },
+  auth: null,
+  aiConfig: null,
+  aiSetupRequired: false,
   dashboard: null,
   currentArticle: null,
   listeners: new Set(),

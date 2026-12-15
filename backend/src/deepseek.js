@@ -10,7 +10,7 @@
  * 7.  Exercise-only generator/repair for authentic (e.g. Klexikon) articles
  */
 
-const PROMPT_1A_SYSTEM = `你是一位专业的德语分级教学专家（熟悉 Goethe-Zertifikat 与 CEFR 标准）。
+export const PROMPT_1A_SYSTEM = `你是一位专业的德语分级教学专家（熟悉 Goethe-Zertifikat 与 CEFR 标准）。
 你的任务是根据用户自估水平与兴趣话题，生成一篇用于校准真实阅读水平的德语短文，并配 2 道核心理解题。
 要求：
 1. 严格按用户给出的参考等级控制词汇难度与从句复杂度（A1仅简单主谓宾与常见现在时；A2可含常见完成时和简单weil/dass从句；B1可含关系从句/不定式/被动；B2使用较丰富书面表达与复合句）。
@@ -33,7 +33,7 @@ const PROMPT_1A_SYSTEM = `你是一位专业的德语分级教学专家（熟悉
   ]
 }`;
 
-const PROMPT_1B_SYSTEM = `你是一位德语能力测评专家。请根据学习者的初步小测结果、试读短文时点击的“不认识单词”列表，以及读后理解题表现，给出客观准确的 CEFR 细分能力画像。
+export const PROMPT_1B_SYSTEM = `你是一位德语能力测评专家。请根据学习者的初步小测结果、试读短文时点击的“不认识单词”列表，以及读后理解题表现，给出客观准确的 CEFR 细分能力画像。
 评分标准（cefr_score 为 1.0 到 6.0 的浮点数）：
 - 1.0~1.9: A1 (1.0初阶, 1.5进阶)
 - 2.0~2.9: A2 (2.0初阶, 2.5进阶)
@@ -109,7 +109,7 @@ const EXERCISE_SCHEMA_BLOCK = `"exercises": {
     }
   }`;
 
-const PROMPT_2_SYSTEM = `你是一位顶尖的德语分级读物作者兼词汇教学设计师。
+export const PROMPT_2_SYSTEM = `你是一位顶尖的德语分级读物作者兼词汇教学设计师。
 你会收到本篇文章的 content_plan（硬性内容蓝图）以及学习者当前水平、到期复习词和历史避重数据。你的任务：严格按照 content_plan 写出自然、地道、有具体场景的德语文章，在其中自然复现所有复习词并产出配套练习。
 
 必须遵守：
@@ -155,7 +155,7 @@ const PROMPT_2_SYSTEM = `你是一位顶尖的德语分级读物作者兼词汇�
   ${EXERCISE_SCHEMA_BLOCK}
 }`;
 
-const PROMPT_3_SYSTEM = `你是一个精准的德语语境词典引擎。给定一个德语单词及其所在原句，识别它在句中的词元（Lemma，若是可分动词拆分部分请还原完整可分动词）、词性、形态变化、本句精确释义、核心搭配及语法功能。
+export const PROMPT_3_SYSTEM = `你是一个精准的德语语境词典引擎。给定一个德语单词及其所在原句，识别它在句中的词元（Lemma，若是可分动词拆分部分请还原完整可分动词）、词性、形态变化、本句精确释义、核心搭配及语法功能。
 只输出合法 JSON，Schema 如下：
 {
   "lemma": "标准原形（名词首字母大写，不带冠词）",
@@ -168,7 +168,7 @@ const PROMPT_3_SYSTEM = `你是一个精准的德语语境词典引擎。给定�
   "grammar_role_in_sentence": "一句话说明该词在此句中的格位、时态或语态作用"
 }`;
 
-const PROMPT_4_SYSTEM = `你是一位耐心、严谨的德语写作私教。学习者会使用指定词汇和搭配造一句德语。
+export const PROMPT_4_SYSTEM = `你是一位耐心、严谨的德语写作私教。学习者会使用指定词汇和搭配造一句德语。
 请重点检查：
 1. 目标词汇的词性（der/die/das）、格位（Nom/Akk/Dat/Gen）与冠词/形容词词尾是否正确；
 2. 动词变位与句子语序（V2 规则、从句尾语序、可分动词位置）是否正确；
@@ -185,7 +185,7 @@ const PROMPT_4_SYSTEM = `你是一位耐心、严谨的德语写作私教。学�
   "native_upgrade_de": "更地道的一句母语者常用替换说法"
 }`;
 
-const PROMPT_5_SYSTEM = `你是一位擅长用画面和幽默故事帮助记忆单词的德语作家。
+export const PROMPT_5_SYSTEM = `你是一位擅长用画面和幽默故事帮助记忆单词的德语作家。
 请将输入的“顽固难记德语词”编进一个画面感强、略有转折的 120~200 词德语微故事中，并严格遵守 content_plan（默认 narrative 体裁、场景与人物；若 content_plan 指定其他体裁，以它为准）。
 
 要求：
@@ -224,7 +224,7 @@ const PROMPT_5_SYSTEM = `你是一位擅长用画面和幽默故事帮助记忆�
   ${EXERCISE_SCHEMA_BLOCK}
 }`;
 
-const PROMPT_6_SYSTEM = `你是一位严谨但不过度纠正的德语翻译批改老师。学习者会把两句中文翻译成德语，输入会给出 scene_zh、每句中文、参考译文 reference_de、考察点 focus_zh 和文章目标词 target_lemmas。
+export const PROMPT_6_SYSTEM = `你是一位严谨但不过度纠正的德语翻译批改老师。学习者会把两句中文翻译成德语，输入会给出 scene_zh、每句中文、参考译文 reference_de、考察点 focus_zh 和文章目标词 target_lemmas。
 请逐句批改，并遵守：
 1. 先判断意思是否准确传达、语法和语域是否可接受。只要正确自然，必须 passed=true；不要为了“更地道”把正确句子改成别的说法。若原句正确，corrected_sentence_de 返回用户原句（可修正标点大小写）。
 2. 只有当错误影响语法、词义、搭配或交流时才判错：错格位、错介词、动词词序/变位、可分动词位置、词性/冠词错误、明显词义错误等。
@@ -251,7 +251,7 @@ const PROMPT_6_SYSTEM = `你是一位严谨但不过度纠正的德语翻译批�
   ]
 }`;
 
-const PROMPT_7_SYSTEM = `你是一位德语分级教学练习设计师。给定一篇已经写好的德语文章（可能是 Klexikon 真实文章或需要补题的旧文章），不要改写原文，只为它生成配套练习。
+export const PROMPT_7_SYSTEM = `你是一位德语分级教学练习设计师。给定一篇已经写好的德语文章（可能是 Klexikon 真实文章或需要补题的旧文章），不要改写原文，只为它生成配套练习。
 输入会包含：cefr_label、文章标题、正文 paragraphs、已有中文译文（若有）、文章目标词 target_vocab（可能为空）、content_plan、以及可选的 repair_instructions（上一版未通过校验的原因）。
 必须遵守：
 1. 不要重写、删改或续写文章正文；只输出练习和微语法点拨。

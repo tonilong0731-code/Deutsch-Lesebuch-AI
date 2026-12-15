@@ -29,10 +29,21 @@
   - Klexikon 改为可搜索、按议题筛选、分页显示（每次 12 篇）的文章卡片库；已导入文章排前并可直接继续阅读。点击未导入文章先弹出预览（标题、主题、摘要、署名/许可），再选择“AI 出题并开始阅读”或“只读原文（立即）”；导入时有模态加载状态和错误提示，不再是一长串“导入并出题”按钮。
   - 曝光地图收进右侧“语境覆盖”摘要卡和“查看完整地图”模态框；点击地图格子自动回到 AI 标签并填入规划。Klexikon 导入状态由服务端 `GET /api/klexikon/catalog` 的 `imported / imported_id / read_status / excerpt` 字段提供。
   - 无障碍：skip link、可视 focus-visible、icon button aria-label、tab role/aria-selected、对话框 aria-modal + inert 背景、aria-live 结果计数/提示，prefers-reduced-motion 降级；无中文译文的 Klexikon/导入文章隐藏“查看中文对照”按钮。
-- **测试**：新增 `backend/test/contentPlanner.test.js`、`backend/test/exerciseValidation.test.js`、`backend/test/pronunciation.test.js`，扩展 `backend/test/api.test.js`（Klexikon、翻译批改、曝光地图、补题、目录导入状态、读音接口）；共 26 个测试通过。
+- **测试**：新增 `backend/test/contentPlanner.test.js`、`backend/test/exerciseValidation.test.js`、`backend/test/pronunciation.test.js`、`backend/test/aiClient.test.js`、`backend/test/publicServer.test.js`，扩展 `backend/test/api.test.js`（Klexikon、翻译批改、曝光地图、补题、目录导入状态、读音接口）；2026-12 验证时共 **38 个测试通过**。另用真实网络验证了公网版 `GET /api/pronunciation?term=Hund` 返回改写后的代理 URL，且 `/api/pronunciation/audio` 返回 200 audio/mpeg（12,246 bytes）。
   - 在受限 Windows 沙盒里 `node --test` 子进程管道可能报 `spawn EPERM`，使用 `node --test --test-isolation=none backend/test/*.test.js` 可运行全部测试。
 - **真实 DeepSeek 验证（已完成一次）**：本地联网环境用真实 API 测试了 ① 对话体裁文章生成（service 领域，2 个说话人、8 段、2 道理解题、3 道冠词、2 道搭配、2 句翻译，全部通过校验，`issues=[]`，约 10 秒）；② 两句翻译批改（返回逐句修正、错误标签与 `target_word_errors`）；③ Klexikon `Erde` 原文出题（3 道理解题、3 道冠词、2 道搭配、2 句翻译，`issues=[]`）。自动化测试仍全部用 Mock，避免 CI 依赖外网。
-- **Git 与 v2 规划**：仓库初始化为 `main`，自用基线提交并打标签 `v0.1.0`；`.gitignore` 排除 `API.txt`、`/data/`、`.env`、数据库与日志，已添加 `API.example.txt` 和 `.env.example`。下一版公网部署/多 AI/隐私方案在 `docs/V2_DEPLOYMENT_PLAN.md`，隐私说明草稿在 `docs/PRIVACY_NOTICE_DRAFT.md`。本地 Git 身份为 `Deutsch Lesebuch AI <local@deutsch-lesebuch.local>`（仅本地配置），尚未配置远程仓库，也尚未实现 v2 代码。
+- **Git 与 v2 规划**：仓库初始化为 `main`，自用基线提交并打标签 `v0.1.0`；`.gitignore` 排除 `API.txt`、`/data/`、`/data-public/`、`.env`、数据库与日志，已添加 `API.example.txt` 和 `.env.example`。远程仓库为 `https://github.com/tonilong0731-code/Deutsch-Lesebuch-AI`；本地 Git 身份为 `Deutsch Lesebuch AI <local@deutsch-lesebuch.local>`（仅本地配置）。下一版公网部署/多 AI/隐私方案在 `docs/V2_DEPLOYMENT_PLAN.md`，实际部署步骤在 `docs/PUBLIC_DEPLOY.md`，隐私说明草稿在 `docs/PRIVACY_NOTICE_DRAFT.md`。
+
+### 公网版 v0.2.0（已实现代码，尚未真实服务器部署）
+
+- **运行入口**：`server-public.js`（`npm run start:public`，默认 `PORT=8080`、`HOST=0.0.0.0`、`PUBLIC_DATA_DIR=./data/public`）；`server.js` 自用版保持不变。公网版不读取 `API.txt`。
+- **账号/数据架构**：`backend/src/public/authStore.js` 管理 `auth.db`（users、sessions、consents、analytics_events）；`backend/src/public/publicServer.js` 为每个账号懒创建 `/users/<id>.db`（沿用单用户 schema + seed），因此现有路由无需 user_id 改造；同一数据目录只能单实例运行。邮箱 + 密码（scrypt、timingSafeEqual），HttpOnly/SameSite=Lax/Secure 会话 Cookie（30 天），注册/登录内存限流。
+- **隐私**：首次登录必须同意 `PRIVACY_VERSION=2026-12-15`；可选统计 opt-in，`recordAnalyticsEvent` 只白名单字段且用随机 `public_id`；已埋点 `onboarding_completed / article_generated / word_lookup / exercise_submitted / article_completed / pronunciation_lookup`。公网版创建 app handler 时传 `persistUserText: false`，造句/翻译原文不写入暴露日志；统计事件保留约 12 个月（启动时清理）。错误信息/日志不输出 API Key。
+- **多 AI BYOK**：`backend/src/aiClient.js` 支持 DeepSeek、通义千问、Kimi、智谱、SiliconFlow、OpenRouter、OpenAI、Anthropic、Gemini；固定 Base URL，OpenAI 兼容/Anthropic/Gemini 三种协议，JSON 解析、重试、key 脱敏、输出 token 限制。`backend/src/public/aiProxy.js` 用 AsyncLocalStorage 按请求读取 `X-AI-Provider / X-AI-API-Key / X-AI-Model` 并创建临时客户端；Key 不落库。前端 `frontend/js/aiConfig.js` 存 localStorage 或 sessionStorage；`api.js` 只对 AI 接口加这些请求头。
+- **前端公网流程**：`auth.js`（登录/注册）、`privacy.js`（首次同意/隐私设置切换统计）、`aiSettings.js`（选服务商、Key、模型、是否记住）、`main.js` 增加 boot 门禁（登录 → 隐私 → AI → 定级/学习）；`header.js` 增加用户邮箱、隐私、AI 设置、退出。`frontend/privacy.html` 为正式说明页；`styles.css` 新增 public/auth/consent/ai/legal 样式。自用模式仍走 `health.authRequired=false` 的原流程。
+- **音频代理**：公网版在 `publicServer.js` 把 Wikimedia 音频 URL 改写为 `/api/pronunciation/audio?target=...`，需登录+同意，服务端下载到 `data/public/audio-cache/` 后由本站提供（只允许 `upload.wikimedia.org/wikipedia/commons/` 的音频，防 SSRF/开放代理）。CSP 已允许同源 media。
+- **部署文件**：`Dockerfile`（node:26-slim）、`docker-compose.yml`（app + Caddy，无 Postgres）、`deploy/Caddyfile`（自动 HTTPS、禁用访问日志）、`.dockerignore`、`.env.example` 增加公网 DOMAIN；运维/备份/已知限制见 `docs/PUBLIC_DEPLOY.md`。
+- **未完成/限制**：单实例 SQLite；没有 Postgres 迁移、后台任务队列、邮箱验证/找回密码、自助导出/删除、每用户 AI 配额；国际 AI 服务地区可用性由用户自行确认。
 
 ---
 

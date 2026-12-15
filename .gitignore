@@ -9,6 +9,8 @@ API.local.txt
 # --- Local learner data / databases ---------------------------------------
 # SQLite learning records, audio/pronunciation caches and temp copies are private.
 /data/
+/data-public/
+/backups/
 *.db
 *.db-wal
 *.db-shm

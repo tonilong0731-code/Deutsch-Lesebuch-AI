@@ -28,7 +28,7 @@ The app looks up German word pronunciations on demand from:
 - **German Wiktionary** (https://de.wiktionary.org) — pronunciation templates on word pages.
 - **Wikimedia Commons** (https://commons.wikimedia.org) — speaker recordings and their license/author metadata.
 
-Audio files are not redistributed in this repository. The player streams MP3 (or original) files from Wikimedia at runtime, caches only lookup metadata in SQLite (`pronunciation_cache`), and shows the recording author, license, and link to the file page in the word card. Licenses vary per file (commonly CC BY-SA 3.0 / 4.0); always keep the displayed attribution and source link.
+Audio files are not redistributed in this repository. Self-use mode streams MP3 (or original) files from Wikimedia at runtime and caches lookup metadata in SQLite (`pronunciation_cache`). Public mode additionally downloads the requested audio into a local runtime cache (`data-public/audio-cache/`, ignored by Git) and serves it through the app to avoid depending on Wikimedia being reachable from the visitor's network. In both modes the word card shows the recording author, license, and link to the file page. Licenses vary per file (commonly CC BY-SA 3.0 / 4.0); always keep the displayed attribution and source link, and respect the file's license when caching or redistributing audio.
 
 ## Prompt / methodology references (links only, no code copied)
 

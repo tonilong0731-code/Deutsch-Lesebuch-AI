@@ -2,6 +2,8 @@
 
 > 本文是 v0.1.0（自用版）之后的路线建议，不改变当前自用版行为。
 > 价格、地区可用性和政策会变化，本文中的金额与链接请在采购前到官方页面复核。
+>
+> **2026-12 实现进展（v0.2.0）**：公网版 MVP 已实现并采用 **单实例 + 账号数据库 + 每用户独立 SQLite 学习数据库** 的架构，而不是计划中的 PostgreSQL；Docker Compose 当前是 app + Caddy，没有 Postgres 容器。账号/会话、隐私同意、去标识化学习事件、9 家 AI 服务商 BYOK、浏览器端 API Key、服务器端音频代理缓存已实现。PostgreSQL、后台任务队列、每用户 AI 配额、邮箱验证/找回密码、自助导出/删除数据尚未实现。运维步骤见 [PUBLIC_DEPLOY.md](PUBLIC_DEPLOY.md)。
 
 ## 1. 目标
 
@@ -54,17 +56,27 @@ v2 面向中国大陆的德语学习者开放使用，需要同时满足：
 
 ### 3.1 保持现有前端，先升级后端
 
-当前前端是原生 HTML/CSS/ESM SPA，已具备完整交互，**不建议为了上公网先重写 React/Next.js**。推荐增量升级：
+当前前端是原生 HTML/CSS/ESM SPA，已具备完整交互，**不建议为了上公网先重写 React/Next.js**。v0.2 实际采用的增量方案：
 
-- Node.js 26 + 轻量 Web 框架（Fastify 或 Hono）+ `pg` 连接池 + PostgreSQL。
-- 保留现有 `backend/src` 中的内容规划、FSRS、德语 NLP、Klexikon、读音等纯业务模块；把数据存取从 `node:sqlite` 换成 PostgreSQL。
-- 认证/会话：优先**邮箱 + 密码**（scrypt/argon2 哈希、HttpOnly + Secure + SameSite Cookie），不依赖 Google 登录（中国访问不稳定）。后续可选 passkey。
-- 所有学习数据按 `user_id` 隔离：`user_profile`、`user_vocab_state`、`articles`、`exposure_logs`、`user_settings` 等。`vocab_dictionary`、`klexikon_articles`、`pronunciation_cache` 保持全局共享。
-- 长任务（文章生成、出题、翻译批改）改为后台任务表或 `pg-boss` 队列，前端轮询或 SSE 获取结果；避免一个 30 秒请求占用 Web 连接。
+- Node.js 26 + `node:sqlite`；**每个账号一个独立学习数据库**（复用原单用户 schema），账号/会话/隐私同意/统计在 `auth.db`。这样未改动现有业务路由，也不会发生跨用户查询遗漏。
+- 认证/会话：邮箱 + 密码（scrypt 哈希、HttpOnly + Secure + SameSite Cookie），不依赖 Google 登录；登录/注册接口有内存限流。
+- 每个账号的数据对外不可见；当前公网版只支持**单实例**，同一数据目录不能启动多个 app 副本。
+- 服务器端音频代理：将 Wikimedia 音频下载到本地缓存后由本站提供，避免中国大陆浏览器直接访问 Wikimedia。`audio-cache/` 可丢弃。
+- **尚未完成**：PostgreSQL 迁移、按用户 AI 配额/并发限流、后台任务队列（文章生成仍是同步长请求）、邮箱验证/找回密码、用户自助导出/删除。扩容前请先完成这些（尤其是队列与迁移）。
 
-### 3.2 用户自带多种 AI API
+### 3.2 用户自带多种 AI API（v0.2 已实现基础版）
 
-建议做一层 `AiProvider` 适配器，而不是把 DeepSeek 写死在业务代码里：
+已实现 `backend/src/aiClient.js` 的统一适配层；Base URL 固定在内置服务商表中，不接受用户任意 URL（避免 SSRF）。当前支持 9 家：DeepSeek、通义千问、Kimi、智谱、SiliconFlow、OpenRouter、OpenAI、Anthropic、Gemini。
+
+当前实现细节：
+
+- 用户 Key/模型只保存在浏览器 `localStorage` 或 `sessionStorage`；只对需要 AI 的接口附加到 `X-AI-*` 请求头；
+- 服务端在每次 AI 请求的内存中创建临时客户端，不保存 Key、不在错误信息里回显 Key；
+- 支持 OpenAI 兼容 JSON 模式、Anthropic Messages、Gemini generateContent；会避免超出服务商输出限制；
+- 尚未实现每用户 AI 并发/费用限流、自定义端点、IndexedDB/Web Crypto 加密存储；
+- 公共部署时 `server-public.js` 不读取根目录 `API.txt`。
+
+以下为后续扩展时的接口约定：
 
 ```text
 ChatRequest { messages, jsonMode, temperature, maxTokens }
@@ -87,10 +99,10 @@ ChatResponse { content, raw, usage, latencyMs, model, provider }
 
 ### 3.3 扩容路径
 
-1. 单台香港/新加坡 VPS：Caddy + app + worker + Postgres（起步）。
-2. 用户增长后：数据库迁移到托管 PostgreSQL（如云厂商 RDS 或独立备份），app/worker 拆成独立容器。
-3. 静态资源和音频放对象存储 + CDN；数据库不需要 CDN。
-4. 需要多实例时再引入 Redis 或队列；**不要一开始上 Kubernetes**。
+1. **当前（v0.2）**：单台香港/新加坡 VPS，Docker Compose = app + Caddy；账号库 + 每用户 SQLite 放在 `./data-public/`；服务器端音频缓存。
+2. 用户增长后：把账号库和各用户 SQLite 迁移到 PostgreSQL（按 `user_id` 共享表），app/worker 拆成独立容器；注意 `node:sqlite` 到 Async PostgreSQL 的改造。
+3. 长任务队列 + 前端轮询/SSE，避免 AI 生成阻塞 Web 进程。
+4. 静态资源和音频放对象存储 + CDN；数据库不需要 CDN；需要多实例时再引入 Redis 或队列；**不要一开始上 Kubernetes**。
 
 ## 4. 数据收集与隐私方案
 
@@ -98,13 +110,15 @@ ChatResponse { content, raw, usage, latencyMs, model, provider }
 
 - **提前声明**：首次进入网站在使用前展示一页清晰的中文《隐私与数据收集说明》，并在注册/首次生成前让用户确认。
 - **区分“功能必需”与“可选研究数据”**：用户拒绝可选研究数据后仍可正常使用全部学习功能；默认选择应保守，或明确让用户主动勾选。
-- **不收集自由文本**：不把用户作文、造句、翻译输入、文章生成 prompt、个人主题描述写入分析数据；这些只用于当前请求，若作为学习记录保存必须让用户能删除。
+- **分析数据不包含自由文本**：造句/翻译自由文本、完整 prompt 和自定义主题不进入分析事件；公网版造句/翻译文本不会写入暴露日志。生成/导入的文章属于学习记录，保存在个人学习区，不进入分析事件。
 - **不收集密钥**：任何情况下不记录 API Key、Authorization header 或完整第三方响应。
 - **最少标识符**：优先用随机匿名 ID（UUID）关联行为；若允许邮箱注册，邮箱只用于登录与找回，不进入分析事件表。
 - **保留期限**：例如原始分析事件保留 12 个月，聚合统计长期保留；用户可导出/删除自己的数据。
 - **合规提醒**：面向中国大陆公开运营时，需要按《个人信息保护法》和《网络数据安全管理条例》等要求评估告知、同意、跨境传输、删除权和未成年人保护；本文不是法律意见，正式上线前建议在当地咨询专业意见。参考：[网络数据安全管理条例](https://www.gov.cn/zhengce/content/202409/content_6977766.htm)。
 
 ### 4.2 建议收集的事件（只收结构和结果）
+
+> v0.2 已实现的事件：`onboarding_completed`、`article_generated`、`word_lookup`、`exercise_submitted`、`article_completed`、`pronunciation_lookup`。下表其余事件为后续约定；`analytics_events` 只记录白名单属性和随机学习者 ID，不记录邮箱或自由文本。
 
 | 事件 | 属性 | 不包含 |
 | --- | --- | --- |
@@ -126,6 +140,8 @@ ChatResponse { content, raw, usage, latencyMs, model, provider }
 4. 分析在离线脚本或只读副本中做；不要给分析脚本直连生产写权限。
 
 ## 5. 推荐实施里程碑
+
+> 当前状态：v0.2 里程碑中已完成账号/会话、每用户隔离、BYOK 多 AI、隐私同意与事件、Docker Compose/Caddy、音频代理。其余为后续工作。
 
 ### v0.2 — 公网小规模测试（建议优先）
 

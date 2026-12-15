@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Deutsch Lesebuch AI 隐私与数据收集说明。" />
+  <meta name="theme-color" content="#faf8f4" />
+  <title>隐私与数据收集说明 · Deutsch Lesebuch AI</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="legal-body">
+  <main class="legal-page">
+    <a class="legal-back" href="/">← 返回 Deutsch Lesebuch AI</a>
+    <p class="eyebrow">Privacy · 2026-12-15 版</p>
+    <h1>隐私与数据收集说明</h1>
+    <p class="legal-lead">一句话概括：我们保存运行学习功能所必需的数据，并在你主动同意后保存去标识化的学习统计。我们不会保存你的 AI API Key、造句或翻译原文；这些文本只会发送给你选择的 AI 服务商完成批改。</p>
+
+    <section class="legal-section">
+      <h2>1. 我们保存哪些数据</h2>
+      <h3>账号</h3>
+      <p>注册时保存你的邮箱和加密后的密码，用来登录、识别你的个人学习空间和找回账号（如果以后提供找回功能）。邮箱不会进入去标识化学习统计事件表。</p>
+      <h3>学习功能数据（每个账号独立保存）</h3>
+      <ul>
+        <li>定级结果、CEFR 水平、学习偏好、每日目标；</li>
+        <li>个人词库、FSRS 复习状态、暴露/复习记录；</li>
+        <li>你生成或导入的文章、文章练习、阅读与答题记录；</li>
+        <li>为运行和排查故障所需的技术标识、错误码、耗时。</li>
+      </ul>
+      <p>这些数据保存在服务器上，只属于你的账号，用于继续学习进度。公网版不会把你输入的造句/翻译原文写入暴露日志；这些文本会发送给你选择的 AI 服务商完成批改，但不会写入本站的学习记录或统计表。</p>
+      <h3>去标识化学习统计（需要你主动同意）</h3>
+      <p>同意后，我们会用一个随机生成的学习者 ID（不是邮箱）记录结构化事件，例如：</p>
+      <ul>
+        <li>完成了定级，以及粗粒度 CEFR 等级；</li>
+        <li>生成了哪个领域、哪种体裁/场景、字数、是否重试、耗时、所用 AI 服务商和模型；</li>
+        <li>点击查询了哪个词典词元（不包含所在原句）；</li>
+        <li>练习/题型、对错、分数档等结果（不包含题目原文或你输入的文本）；</li>
+        <li>文章完成率、篇级正确率、CEFR 变化量、读音查询是否成功等汇总指标。</li>
+      </ul>
+      <p>这些数据用于判断哪些主题、体裁、难度和题型更有帮助，并用于生成不包含自由文本的汇总分析。你可以拒绝可选统计，仍可使用全部功能。</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>2. 我们不保存什么</h2>
+      <ul>
+        <li>你的 AI API Key：默认保存在你的浏览器本地；只有在你点击 AI 功能、发起请求时才会临时发送到本站后端并转发给所选服务商，不写入我们的数据库或日志。我们不会在服务器上共享或替所有用户支付 AI 费用。</li>
+        <li>你在造句、翻译练习中输入的自由文本，不会写入本站学习记录或去标识化统计；但 AI 服务商在批改时会收到这些文本。</li>
+        <li>完整的 AI prompt 与响应正文不会进入去标识化统计事件表。</li>
+        <li>姓名、手机号、通讯录、相册、精准定位、第三方广告标识符或跨站追踪 Cookie。</li>
+      </ul>
+    </section>
+
+    <section class="legal-section">
+      <h2>3. AI 服务商与第三方处理</h2>
+      <p>本站是一个代理：你选择 AI 服务商并填写自己的 API Key 后，相关文章生成、题目生成、单词解析和批改请求会由本站后端转发给你选择的服务商。服务商会收到完成该次请求所需的文本（例如文章主题、句子或待批改内容），并按照你与该服务商的协议及其隐私政策处理这些信息。不同服务商可能位于中国大陆以外。</p>
+      <p>本站不控制第三方 AI 服务商的数据处理行为，也不会把你的 API Key 分享给其他人。请只使用你信任的服务商，并自行遵守其条款。</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>4. 浏览器本地存储</h2>
+      <p>你的浏览器会保存：会话 Cookie（登录必需）、界面偏好（例如是否自动播放读音）、隐私同意状态；如果你勾选“在这台电脑上记住配置”，还会在浏览器本地保存 AI 服务商、模型和 API Key。退出登录时会清除 AI 配置；公共电脑上建议取消“记住配置”（仅本次会话使用），或在使用后清除站点数据并退出登录。</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>5. 服务器所在地与数据保留</h2>
+      <p>公网版服务部署在中国大陆以外的云服务器（通常为新加坡或中国香港，具体以实际部署为准）。使用本站意味着相关请求可能需要跨境传输到这些服务器；我们通过 HTTPS、访问控制和最少化采集来保护数据。</p>
+      <p>账号与学习数据会保存到你的账号被删除为止。去标识化学习统计事件的保留期限原则上不超过 12 个月，并在服务启动时清理超过期限的事件。如果你希望导出或删除自己的学习数据，请通过下方的联系渠道提出；我们会在合理期限内处理。</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>6. 你的权利与联系方式</h2>
+      <p>你可以联系我们查看、更正或删除你的账号与学习数据，也可以要求撤回对可选学习统计的同意。你可以在登录后的“隐私”设置中随时调整可选统计的开关。</p>
+      <p>运营者：Deutsch Lesebuch AI 项目（GitHub: <a href="https://github.com/tonilong0731-code" target="_blank" rel="noopener">tonilong0731-code</a>）<br />
+      联系渠道：<a href="https://github.com/tonilong0731-code/Deutsch-Lesebuch-AI/issues" target="_blank" rel="noopener">GitHub Issues</a><br />
+      生效日期：2026-12-15</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>7. 未成年人</h2>
+      <p>本站面向德语学习者，不主动面向未满 14 周岁的儿童收集个人信息。若你未满 14 周岁，请在监护人同意和指导下使用；如发现未经监护人同意收集了儿童个人信息，我们会按要求删除。</p>
+    </section>
+
+    <section class="legal-section">
+      <h2>8. 变更</h2>
+      <p>如果本说明发生重大变化，我们会更新版本号并在显著位置重新提示你阅读和同意。本说明不是法律意见；如果你在中国大陆公开运营，请结合适用法律法规评估备案、个人信息保护和跨境传输等要求。</p>
+    </section>
+
+    <p class="legal-note">本页是公网版的隐私说明。当前自用版不运行在公网账号体系下。</p>
+  </main>
+</body>
+</html>

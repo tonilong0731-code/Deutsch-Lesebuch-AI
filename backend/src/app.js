@@ -48,8 +48,9 @@ const MIME_TYPES = {
   '.png': 'image/png',
 };
 
-export function createAppHandler({ db, deepseek, frontendDir, pronunciationService }) {
+export function createAppHandler({ db, deepseek, frontendDir, pronunciationService, onEvent, persistUserText = true }) {
   const pronunciation = pronunciationService || createPronunciationService({ db });
+  const emitEvent = typeof onEvent === 'function' ? onEvent : () => {};
 
   function loadVocabIndexAndStates() {
     const dictRows = db.prepare('SELECT * FROM vocab_dictionary').all().map(hydrateDictRow);
@@ -399,6 +400,8 @@ export function createAppHandler({ db, deepseek, frontendDir, pronunciationServi
         const articlesCount = db.prepare('SELECT COUNT(*) as c FROM articles').get().c;
         return sendJson(res, 200, {
           ok: true,
+          publicMode: false,
+          authRequired: false,
           apiKeyConfigured: deepseek.hasKey(),
           vocabCount,
           articlesCount,
@@ -599,6 +602,12 @@ export function createAppHandler({ db, deepseek, frontendDir, pronunciationServi
           diagnostic_summary_zh: diagnosis.diagnostic_summary_zh || '',
         });
 
+        emitEvent('onboarding_completed', {
+          cefr_score: profile.cefr_score,
+          cefr_label: profile.cefr_label,
+          estimated_vocab_count: profile.estimated_vocab_count,
+        });
+
         return sendJson(res, 200, { profile, diagnosis });
       }
 
@@ -608,6 +617,7 @@ export function createAppHandler({ db, deepseek, frontendDir, pronunciationServi
         const profile = getProfile(db);
         const mode = body.mode === 'stubborn_story' ? 'stubborn_story' : 'standard';
         const wordCountTarget = Number(body.word_count_target || 220);
+        const generationStartedAt = Date.now();
         const recentRows = loadRecentArticleRows(12);
         const plan = planArticle({
           profile,
@@ -745,6 +755,19 @@ export function createAppHandler({ db, deepseek, frontendDir, pronunciationServi
           JSON.stringify(finalPlan),
           now
         );
+
+        emitEvent('article_generated', {
+          mode,
+          domain: plan.domain,
+          domain_label: plan.domain_label,
+          text_type: plan.text_type,
+          text_type_label: plan.text_type_label,
+          scene_key: plan.scene_key,
+          word_count: actualWordCount,
+          retry_used: retryUsed,
+          cefr_label: profile.cefr_label,
+          duration_ms: Date.now() - generationStartedAt,
+        });
 
         return sendJson(res, 200, {
           article: hydrateArticle(inserted),
@@ -999,6 +1022,10 @@ export function createAppHandler({ db, deepseek, frontendDir, pronunciationServi
             action_type: 'CLICK_LOOKUP',
             context_sentence: sentence,
           });
+          emitEvent('word_lookup', {
+            lemma_id: dictEntry.lemma_id,
+            action_type: 'CLICK_LOOKUP',
+          });
         }
 
         const compoundInfo = dictEntry.pos === 'N'
@@ -1033,6 +1060,10 @@ export function createAppHandler({ db, deepseek, frontendDir, pronunciationServi
         const term = normalizePronunciationTerm(url.searchParams.get('term') || '');
         if (!term) return sendJson(res, 400, { error: '缺少要查询读音的德语词条' });
         const result = await pronunciation.lookup(term);
+        emitEvent('pronunciation_lookup', {
+          term,
+          available: Boolean(result.available),
+        });
         return sendJson(res, 200, { pronunciation: result });
       }
 
@@ -1075,8 +1106,8 @@ export function createAppHandler({ db, deepseek, frontendDir, pronunciationServi
             article_id: body.article_id || null,
             lemma_id: body.lemma_id,
             action_type: 'SENTENCE_PRACTICE',
-            context_sentence: body.user_sentence,
-            ai_feedback: feedback,
+            context_sentence: persistUserText ? body.user_sentence : '',
+            ai_feedback: persistUserText ? feedback : null,
           });
         }
         return sendJson(res, 200, { feedback });
@@ -1130,8 +1161,10 @@ export function createAppHandler({ db, deepseek, frontendDir, pronunciationServi
               article_id: articleRow.id,
               lemma_id: entry.lemma_id,
               action_type: 'QUIZ_TRANSLATION_FAIL',
-              context_sentence: answerById.get(Number(item.id)) || '',
-              ai_feedback: { score: item.score_1_to_5, error_tags: item.error_tags, feedback_zh: item.feedback_zh },
+              context_sentence: persistUserText ? (answerById.get(Number(item.id)) || '') : '',
+              ai_feedback: persistUserText
+                ? { score: item.score_1_to_5, error_tags: item.error_tags, feedback_zh: item.feedback_zh }
+                : null,
             });
           }
         }
@@ -1347,6 +1380,30 @@ export function createAppHandler({ db, deepseek, frontendDir, pronunciationServi
           WHERE id = ?
         `).run(userRating, JSON.stringify(summary), now.toISOString(), articleId);
 
+        const completionPlan = parseJsonSafe(articleRow.content_plan, {});
+        const completionMetrics = {
+          mode: articleRow.mode,
+          domain: completionPlan.domain,
+          domain_label: completionPlan.domain_label,
+          text_type: completionPlan.text_type,
+          text_type_label: completionPlan.text_type_label,
+          scene_key: completionPlan.scene_key,
+          word_count: articleRow.word_count,
+          cefr_label: updatedProfile.cefr_label,
+          cefr_delta: delta,
+          quiz_accuracy: Number(quizAcc.toFixed(2)),
+          comprehension_total: comprehensionTotal,
+          comprehension_correct: comprehensionCorrect,
+          gender_total: genderResults.length,
+          gender_correct: genderResults.filter((item) => item.correct).length,
+          collocation_total: collocationResults.length,
+          collocation_correct: collocationResults.filter((item) => item.correct).length,
+          translation_total: translationTotal,
+          translation_passed: translationPassedCount,
+        };
+        emitEvent('exercise_submitted', { ...completionMetrics, exercise_type: 'article_mixed' });
+        emitEvent('article_completed', completionMetrics);
+
         return sendJson(res, 200, { summary, profile: updatedProfile });
       }
 
@@ -1505,10 +1562,9 @@ function corsHeaders() {
 
 function sendJson(res, status, data) {
   const payload = JSON.stringify(data);
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    ...corsHeaders(),
-  });
+  const headers = { 'Content-Type': 'application/json; charset=utf-8' };
+  if (!res._disableCors) Object.assign(headers, corsHeaders());
+  res.writeHead(status, headers);
   res.end(payload);
 }
 
@@ -1542,7 +1598,7 @@ function readJsonBody(req) {
   });
 }
 
-function serveStaticFile(frontendDir, reqPath, res) {
+export function serveStaticFile(frontendDir, reqPath, res) {
   const safePath = path.normalize(reqPath === '/' ? '/index.html' : reqPath).replace(/^(\.\.[/\\])+/, '');
   let fullPath = path.join(frontendDir, safePath);
   if (!fullPath.startsWith(path.resolve(frontendDir))) {
