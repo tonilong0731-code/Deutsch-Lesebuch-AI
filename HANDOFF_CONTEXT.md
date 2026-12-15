@@ -32,6 +32,7 @@
 - **测试**：新增 `backend/test/contentPlanner.test.js`、`backend/test/exerciseValidation.test.js`、`backend/test/pronunciation.test.js`，扩展 `backend/test/api.test.js`（Klexikon、翻译批改、曝光地图、补题、目录导入状态、读音接口）；共 26 个测试通过。
   - 在受限 Windows 沙盒里 `node --test` 子进程管道可能报 `spawn EPERM`，使用 `node --test --test-isolation=none backend/test/*.test.js` 可运行全部测试。
 - **真实 DeepSeek 验证（已完成一次）**：本地联网环境用真实 API 测试了 ① 对话体裁文章生成（service 领域，2 个说话人、8 段、2 道理解题、3 道冠词、2 道搭配、2 句翻译，全部通过校验，`issues=[]`，约 10 秒）；② 两句翻译批改（返回逐句修正、错误标签与 `target_word_errors`）；③ Klexikon `Erde` 原文出题（3 道理解题、3 道冠词、2 道搭配、2 句翻译，`issues=[]`）。自动化测试仍全部用 Mock，避免 CI 依赖外网。
+- **Git 与 v2 规划**：仓库初始化为 `main`，自用基线提交并打标签 `v0.1.0`；`.gitignore` 排除 `API.txt`、`/data/`、`.env`、数据库与日志，已添加 `API.example.txt` 和 `.env.example`。下一版公网部署/多 AI/隐私方案在 `docs/V2_DEPLOYMENT_PLAN.md`，隐私说明草稿在 `docs/PRIVACY_NOTICE_DRAFT.md`。本地 Git 身份为 `Deutsch Lesebuch AI <local@deutsch-lesebuch.local>`（仅本地配置），尚未配置远程仓库，也尚未实现 v2 代码。
 
 ---
 

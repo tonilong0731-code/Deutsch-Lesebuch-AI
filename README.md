@@ -52,3 +52,14 @@ npm test
 ```powershell
 node --test --test-isolation=none backend/test/*.test.js
 ```
+
+## 版本控制与下一版路线
+
+- 当前自用版已建立 Git 仓库并打标签 `v0.1.0`；`API.txt`、`data/`、SQLite 数据库和 `.env` 已在 `.gitignore` 中排除。
+- 推送到远程仓库：
+  ```powershell
+  git remote add origin <你的仓库地址>
+  git push -u origin main --tags
+  ```
+- 下一版（公网多用户、自带多种 AI API、隐私友好的数据分析、经济部署方案）见 [docs/V2_DEPLOYMENT_PLAN.md](docs/V2_DEPLOYMENT_PLAN.md)。
+- 上线前使用的隐私与数据收集说明草稿见 [docs/PRIVACY_NOTICE_DRAFT.md](docs/PRIVACY_NOTICE_DRAFT.md)。
